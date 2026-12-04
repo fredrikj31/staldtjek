@@ -1,0 +1,11 @@
+services:
+  appwrite-install:
+    image: appwrite/appwrite:2.7.2
+    entrypoint: ["install"]
+    ports:
+      - "20080:20080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./appwrite:/usr/src/code/appwrite:rw
+    stdin_open: true # equivalent to -i
+    tty: true # equivalent to -t
