@@ -1,17 +1,17 @@
-import { AppwriteProvider } from "@appwrite.io/react"
-import { BrowserRouter, Navigate, Route, Routes } from "react-router"
-import { ThemeProvider } from "@/components/themeProvider"
-import { AppShell } from "@/components/appShell"
-import { Toaster } from "@/components/ui/sonner"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import { config } from "./config"
-import "./index.css"
-import { CheckinRoute } from "./routes/_authenticated.check-in/route"
-import { DashboardRoute } from "./routes/_authenticated.index/route"
-import { AreaDetailRoute } from "./routes/_authenticated.farm.$areaId/route"
-import { FarmRoute } from "./routes/_authenticated.farm/route"
-import { LoginRoute } from "./routes/login/route"
-import { UsersRoute } from "./routes/_authenticated.users/route"
+import { AppwriteProvider } from "@appwrite.io/react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { ThemeProvider } from "@/components/themeProvider";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { config } from "./config";
+import "./index.css";
+import { CheckinRoute } from "./routes/_authenticated.check-in/route";
+import { DashboardRoute } from "./routes/_authenticated.index/route";
+import { AreaDetailRoute } from "./routes/_authenticated.farm.$areaId/route";
+import { FarmRoute } from "./routes/_authenticated.farm/route";
+import { LoginRoute } from "./routes/login/route";
+import { UsersRoute } from "./routes/_authenticated.users/route";
+import { AuthenticatedRouteLayout } from "./routes/_authenticated/route";
 
 export const App = () => {
   return (
@@ -24,9 +24,12 @@ export const App = () => {
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<LoginRoute />} />
-              <Route element={<AppShell />}>
+              <Route element={<AuthenticatedRouteLayout />}>
                 <Route path="/" element={<DashboardRoute />} />
-                <Route path="/dashboard" element={<Navigate replace to="/" />} />
+                <Route
+                  path="/dashboard"
+                  element={<Navigate replace to="/" />}
+                />
                 <Route path="/check-in" element={<CheckinRoute />} />
                 <Route path="/farm" element={<FarmRoute />} />
                 <Route path="/farm/:areaId" element={<AreaDetailRoute />} />
@@ -39,5 +42,5 @@ export const App = () => {
         <Toaster position="top-center" />
       </TooltipProvider>
     </ThemeProvider>
-  )
-}
+  );
+};
