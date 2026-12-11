@@ -10,6 +10,9 @@ export default defineConfig({
   resolve: {
     alias: {
       "@shadcn-ui": path.resolve(__dirname, "./src/shadcn-ui"),
+      "@/components/ui": path.resolve(__dirname, "./src/shadcn-ui/components/ui"),
+      "@/lib": path.resolve(__dirname, "./src/shadcn-ui/lib"),
+      "@": path.resolve(__dirname, "./src"),
     },
   },
 });

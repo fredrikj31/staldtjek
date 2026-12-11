@@ -1,0 +1,201 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { Camera, ImagePlus, LoaderCircle, MapPin, X } from "lucide-react"
+import { toast } from "sonner"
+import { areaCheckInOptions } from "@/components/areaStatusBadge"
+import { getCurrentLocation, getGeolocationErrorMessage, type AreaGpsCheckIn } from "@/components/locationUtils"
+import { type AreaPhoto, type AreaStatus, type FarmArea } from "@/components/sampleData"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+
+type AreaCheckIn = Pick<FarmArea, "status" | "checkedToday" | "lastCheck" | "animalNotes" | "photos"> & {
+  gpsCheckIn: AreaGpsCheckIn
+}
+
+type AreaCheckInDialogProps = {
+  area: FarmArea | null
+  onClose: () => void
+  onSave: (checkIn: AreaCheckIn) => void
+}
+
+function readImage(file: File): Promise<AreaPhoto> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        reject(new Error("Kunne ikke læse billedet"))
+        return
+      }
+      resolve({ id: crypto.randomUUID(), name: file.name, dataUrl: reader.result })
+    }
+    reader.onerror = () => reject(new Error("Kunne ikke læse billedet"))
+    reader.readAsDataURL(file)
+  })
+}
+
+export function AreaCheckInDialog({ area, onClose, onSave }: AreaCheckInDialogProps) {
+  const [status, setStatus] = useState<Exclude<AreaStatus, "unchecked">>("good")
+  const [animalNotes, setAnimalNotes] = useState("")
+  const [photos, setPhotos] = useState<AreaPhoto[]>([])
+  const [gpsState, setGpsState] = useState<"idle" | "capturing" | "error">("idle")
+  const [gpsMessage, setGpsMessage] = useState("")
+  const cameraInputRef = useRef<HTMLInputElement>(null)
+  const galleryInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    setStatus(area && area.status !== "unchecked" ? area.status : "good")
+    setAnimalNotes(area?.animalNotes ?? "")
+    setPhotos(area?.photos ?? [])
+    setGpsState("idle")
+    setGpsMessage("")
+  }, [area])
+
+  async function addPhotos(event: React.ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    const files = Array.from(input.files ?? [])
+    input.value = ""
+
+    if (photos.length + files.length > 4) {
+      toast.error("Du kan vedhæfte op til 4 billeder pr. tjek.")
+      return
+    }
+
+    if (files.some((file) => !file.type.startsWith("image/") || file.size > 8 * 1024 * 1024)) {
+      toast.error("Vælg billedfiler på højst 8 MB stykket.")
+      return
+    }
+
+    try {
+      const newPhotos = await Promise.all(files.map(readImage))
+      setPhotos((current) => [...current, ...newPhotos])
+    } catch {
+      toast.error("Et eller flere billeder kunne ikke indlæses.")
+    }
+  }
+
+  async function saveCheckIn(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!area) return
+    setGpsState("capturing")
+    setGpsMessage("")
+    try {
+      const coordinates = await getCurrentLocation()
+      const gpsCheckIn: AreaGpsCheckIn = {
+        ...coordinates,
+        capturedAt: new Date().toISOString(),
+      }
+      const time = new Intl.DateTimeFormat("da-DK", { hour: "2-digit", minute: "2-digit" }).format(new Date())
+      onSave({ status, checkedToday: true, lastCheck: `I dag, ${time}`, animalNotes: animalNotes.trim(), photos, gpsCheckIn })
+    } catch (error) {
+      setGpsState("error")
+      setGpsMessage(getGeolocationErrorMessage(error))
+    }
+  }
+
+  return (
+    <Dialog onOpenChange={(open) => !open && onClose()} open={Boolean(area)}>
+      {area && (
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+          <form className="flex flex-col gap-5" onSubmit={saveCheckIn}>
+            <DialogHeader>
+              <DialogTitle>Tjek {area.name}</DialogTitle>
+              <DialogDescription>Vurdér området samlet, og tilføj eventuelt noter om dyrene eller billeder.</DialogDescription>
+            </DialogHeader>
+
+            <fieldset className="flex flex-col gap-3">
+              <legend className="mb-1 text-sm font-medium">Hvordan ser området ud?</legend>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {areaCheckInOptions.map((option) => (
+                  <label
+                    className={`flex cursor-pointer gap-2.5 rounded-xl border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${status === option.status ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}
+                    key={option.status}
+                  >
+                    <input
+                      checked={status === option.status}
+                      className="sr-only"
+                      name="area-status"
+                      onChange={() => setStatus(option.status)}
+                      type="radio"
+                      value={option.status}
+                    />
+                    <span aria-hidden="true" className={`mt-1 size-2.5 shrink-0 rounded-full ${option.status === "good" ? "bg-status-good" : option.status === "attention" ? "bg-status-attention" : "bg-status-concern"}`} />
+                    <span className="flex flex-col gap-1">
+                      <span className="text-xs font-semibold leading-snug">{option.label}</span>
+                      <span className="text-[11px] leading-snug text-muted-foreground">{option.description}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="area-animal-notes">Noter om dyrene i området</FieldLabel>
+                <textarea
+                  className="min-h-24 w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none transition-shadow placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  id="area-animal-notes"
+                  onChange={(event) => setAnimalNotes(event.target.value)}
+                  placeholder="Fx hvordan flokken har det, eller hvad der skal følges op på"
+                  value={animalNotes}
+                />
+              </Field>
+              <Field>
+                <FieldLabel>Billeder (valgfrit)</FieldLabel>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button aria-describedby="area-image-help" className="min-h-12 justify-start rounded-xl" disabled={photos.length >= 4} onClick={() => cameraInputRef.current?.click()} type="button" variant="outline">
+                    <Camera aria-hidden="true" data-icon="inline-start" />
+                    Tag et billede
+                  </Button>
+                  <Button aria-describedby="area-image-help" className="min-h-12 justify-start rounded-xl" disabled={photos.length >= 4} onClick={() => galleryInputRef.current?.click()} type="button" variant="outline">
+                    <ImagePlus aria-hidden="true" data-icon="inline-start" />
+                    Vælg fra galleri
+                  </Button>
+                </div>
+                <input accept="image/*" hidden onChange={addPhotos} ref={cameraInputRef} type="file" capture="environment" />
+                <input accept="image/*" hidden multiple onChange={addPhotos} ref={galleryInputRef} type="file" />
+                <p className="text-xs text-muted-foreground" id="area-image-help">Brug kameraet eller vælg eksisterende billeder. {photos.length} af 4 billeder tilføjet · maks. 8 MB pr. billede.</p>
+              </Field>
+            </FieldGroup>
+
+            <section aria-label="GPS-position" className="flex flex-col gap-2 rounded-xl border bg-muted/20 p-3">
+              <div className="flex items-start gap-2">
+                <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+                <div>
+                  <p className="text-sm font-medium">GPS-position gemmes med tjekket</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Vi registrerer kun din aktuelle position, når du gemmer. Der er ingen fast GPS-markør eller radiuskrav, og der spores ikke i baggrunden.</p>
+                </div>
+              </div>
+              {gpsMessage && <p className="text-xs leading-relaxed text-destructive" role="alert">{gpsMessage}</p>}
+            </section>
+
+            {photos.length > 0 && (
+              <div aria-label="Vedhæftede billeder" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {photos.map((photo) => (
+                  <figure className="flex min-w-0 flex-col gap-1.5" key={photo.id}>
+                    <img alt={photo.name} className="aspect-square w-full rounded-xl border object-cover" src={photo.dataUrl} />
+                    <div className="flex min-w-0 items-center justify-between gap-1">
+                      <figcaption className="truncate text-[11px] text-muted-foreground">{photo.name}</figcaption>
+                      <Button aria-label={`Fjern ${photo.name}`} className="size-7 shrink-0" onClick={() => setPhotos((current) => current.filter((item) => item.id !== photo.id))} size="icon-sm" type="button" variant="ghost">
+                        <X aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </figure>
+                ))}
+              </div>
+            )}
+
+            <DialogFooter className="flex-col-reverse sm:flex-row">
+              <Button className="min-h-10" onClick={onClose} type="button" variant="outline">Annullér</Button>
+              <Button className="min-h-10" disabled={gpsState === "capturing"} type="submit">
+                {gpsState === "capturing" ? <LoaderCircle aria-hidden="true" className="animate-spin" data-icon="inline-start" /> : <MapPin aria-hidden="true" data-icon="inline-start" />}
+                {gpsState === "capturing" ? "Henter position…" : "Gem tjek"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      )}
+    </Dialog>
+  )
+}
