@@ -1,9 +1,10 @@
-import { Link, Outlet, useLocation } from "react-router";
-import { ClipboardCheck, Home, Map, Sprout, UsersRound } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/themeToggle";
 import { useAuth } from "@appwrite.io/react";
+import { Avatar, AvatarFallback } from "@shadcn-ui/components/ui/avatar";
+import { cn } from "cn";
+import { ClipboardCheck, Home, Map, Sprout, UsersRound } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
+import { Link, Navigate, Outlet, useLocation } from "react-router";
 
 const navigation = [
   { href: "/dashboard", label: "Overblik", mobileLabel: "I dag", icon: Home },
@@ -35,21 +36,37 @@ function Brand() {
         <span className="text-base font-semibold tracking-tight">
           Staldtjek
         </span>
-        <span className="text-xs text-muted-foreground">Klintgaard</span>
+        <span className="text-xs text-muted-foreground">Grantoftegaard</span>
       </span>
     </Link>
   );
 }
 
-export function AppShell({ children }: { children?: React.ReactNode }) {
+export const AuthenticatedRouteLayout = () => {
+  const { user, isLoading } = useAuth();
   const { pathname } = useLocation();
-  const { user } = useAuth();
+  const mainRef = useRef<HTMLElement>(null);
+
+  // The scroll container is this layout's <main>, which stays mounted across
+  // child route changes, so its scroll offset would otherwise carry over.
+  useLayoutEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [pathname]);
+
+  if (isLoading) {
+    return null;
+  }
+
+  if (!user && !isLoading) {
+    return <Navigate to="/login" replace />;
+  }
+
   const activePage =
     navigation.find((item) => pathname.startsWith(item.href)) ?? navigation[0]!;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[260px] flex-col border-r bg-card px-5 py-6 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-65 flex-col border-r bg-card px-5 py-6 lg:flex">
         <Brand />
 
         <div className="mt-9 rounded-2xl border bg-background p-3">
@@ -88,7 +105,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 to={href}
                 key={href}
               >
-                <Icon aria-hidden="true" className="size-[18px]" />
+                <Icon aria-hidden="true" className="size-4.5" />
                 {label}
               </Link>
             );
@@ -127,16 +144,16 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="lg:pl-[260px]">
-        <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b bg-background/95 px-4 backdrop-blur sm:px-6 lg:h-[76px] lg:px-9">
+      <div className="lg:pl-65">
+        <header className="sticky top-0 z-20 flex h-17 items-center justify-between border-b bg-background/95 px-4 backdrop-blur sm:px-6 lg:h-19 lg:px-9">
           <div className="flex items-center gap-3 lg:hidden">
             <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <Sprout aria-hidden="true" className="size-[18px]" />
+              <Sprout aria-hidden="true" className="size-4.5" />
             </span>
             <div>
               <p className="text-sm font-semibold leading-tight">Staldtjek</p>
               <p className="text-[11px] text-muted-foreground">
-                {activePage.mobileLabel} · Klintgaard
+                {activePage.mobileLabel} · Grantoftegaard
               </p>
             </div>
           </div>
@@ -169,7 +186,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         </header>
 
         <main className="mx-auto min-h-[calc(100vh-68px)] w-full max-w-360 px-4 pb-28 pt-6 sm:px-6 sm:pt-8 lg:min-h-[calc(100vh-76px)] lg:px-9 lg:pb-12">
-          {children ?? <Outlet />}
+          <Outlet />
         </main>
       </div>
 
@@ -192,7 +209,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 to={href}
                 key={href}
               >
-                <Icon aria-hidden="true" className="size-[18px]" />
+                <Icon aria-hidden="true" className="size-4.5" />
                 {mobileLabel}
               </Link>
             );
@@ -201,4 +218,4 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
       </nav>
     </div>
   );
-}
+};
