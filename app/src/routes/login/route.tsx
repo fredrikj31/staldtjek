@@ -1,4 +1,5 @@
 import { ThemeToggle } from "@/components/themeToggle";
+import { useAuth } from "@appwrite.io/react";
 import { Badge } from "@shadcn-ui/components/ui/badge";
 import { Button } from "@shadcn-ui/components/ui/button";
 import {
@@ -8,26 +9,43 @@ import {
   CardHeader,
   CardTitle,
 } from "@shadcn-ui/components/ui/card";
-import { Checkbox } from "@shadcn-ui/components/ui/checkbox";
 import { Field, FieldGroup, FieldLabel } from "@shadcn-ui/components/ui/field";
 import { Input } from "@shadcn-ui/components/ui/input";
 import { ArrowRight, Check, Eye, EyeOff, Sprout } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 
 export const LoginRoute = () => {
   const navigate = useNavigate();
-  const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
+  const { signIn } = useAuth();
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const [showPassword, setShowPassword] = useState<boolean>(false);
 
-  function submitLogin(event: React.SubmitEvent<HTMLFormElement>) {
+  const submitLogin = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    toast.info(
-      "Dette er en klikbar UI-prototype — login er ikke forbundet til en konto.",
-    );
-    navigate("/dashboard");
-  }
+
+    const email = emailInputRef.current?.value;
+    const password = passwordInputRef.current?.value;
+
+    if (!email || !password) {
+      toast("Something went wrong :(");
+      return;
+    }
+
+    signIn.emailPassword({
+      email,
+      password,
+      onSuccess: () => {
+        navigate("/dashboard");
+      },
+      onError: (error) => {
+        toast("Something went wrong logging you in!");
+        console.error("Login Error", error);
+      },
+    });
+  };
 
   return (
     <main className="flex min-h-dvh flex-col bg-background p-4 sm:p-6 lg:p-8">
@@ -42,7 +60,7 @@ export const LoginRoute = () => {
                 Staldtjek
               </span>
               <span className="block text-xs text-muted-foreground">
-                Klintgaard
+                Grantoftegaard
               </span>
             </span>
           </Link>
@@ -69,7 +87,7 @@ export const LoginRoute = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <CardDescription className="text-primary-foreground/70">
-                      Klintgaard · i dag
+                      Grantoftegaard · i dag
                     </CardDescription>
                     <CardTitle className="mt-1 text-2xl text-primary-foreground">
                       Områdetjek i dag
@@ -141,11 +159,10 @@ export const LoginRoute = () => {
                       <Input
                         autoComplete="email"
                         id="login-email"
-                        onChange={(event) => setEmail(event.target.value)}
+                        ref={emailInputRef}
                         placeholder="navn@gård.dk"
                         required
                         type="email"
-                        value={email}
                       />
                     </Field>
                     <Field>
@@ -174,6 +191,7 @@ export const LoginRoute = () => {
                           placeholder="Indtast adgangskode"
                           required
                           type={showPassword ? "text" : "password"}
+                          ref={passwordInputRef}
                         />
                         <Button
                           aria-label={
@@ -196,27 +214,11 @@ export const LoginRoute = () => {
                       </div>
                     </Field>
                   </FieldGroup>
-                  <Field
-                    className="items-center gap-2"
-                    orientation="horizontal"
-                  >
-                    <Checkbox id="remember-me" />
-                    <FieldLabel
-                      className="cursor-pointer"
-                      htmlFor="remember-me"
-                    >
-                      Husk mig på denne enhed
-                    </FieldLabel>
-                  </Field>
                   <Button className="min-h-11 w-full rounded-xl" type="submit">
                     Log ind{" "}
                     <ArrowRight aria-hidden="true" data-icon="inline-end" />
                   </Button>
                 </form>
-                <p className="mt-5 rounded-xl bg-muted/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                  Prototype: formularen viser kun brugerfladen og opretter ikke
-                  en rigtig session.
-                </p>
               </CardContent>
             </Card>
             <p className="mt-5 text-center text-xs text-muted-foreground">
