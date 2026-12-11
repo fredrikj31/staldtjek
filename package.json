@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "A full-stack application that is used by farms to keep track of their areas with animals",
   "scripts": {
-    "appwrite": "pnpm exec appwrite"
+    "appwrite": "pnpm exec appwrite",
+    "dev": "pnpm --filter @staldtjek/app dev"
   },
   "repository": {
     "type": "git",
