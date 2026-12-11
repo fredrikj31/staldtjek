@@ -24,7 +24,10 @@
     "target": "ES2022",
     "outDir": "./build",
     "paths": {
-      "@shadcn-ui/*": ["./src/shadcn-ui/*"]
+      "@shadcn-ui/*": ["./src/shadcn-ui/*"],
+      "@/components/ui/*": ["./src/shadcn-ui/components/ui/*"],
+      "@/lib/*": ["./src/shadcn-ui/lib/*"],
+      "@/*": ["./src/*"]
     }
   },
   "include": ["vite.config.ts", "src"]

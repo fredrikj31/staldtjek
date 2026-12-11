@@ -1,26 +1,43 @@
-import { AppwriteProvider } from "@appwrite.io/react";
-import { config } from "./config";
-import "./index.css";
-import { BrowserRouter, Routes, Route } from "react-router";
-import { IndexRoute } from "./routes/_authenticated.index/route";
-import { LoginRoute } from "./routes/login/route";
+import { AppwriteProvider } from "@appwrite.io/react"
+import { BrowserRouter, Navigate, Route, Routes } from "react-router"
+import { ThemeProvider } from "@/components/themeProvider"
+import { AppShell } from "@/components/appShell"
+import { Toaster } from "@/components/ui/sonner"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { config } from "./config"
+import "./index.css"
+import { CheckinRoute } from "./routes/_authenticated.check-in/route"
+import { DashboardRoute } from "./routes/_authenticated.index/route"
+import { AreaDetailRoute } from "./routes/_authenticated.farm.$areaId/route"
+import { FarmRoute } from "./routes/_authenticated.farm/route"
+import { LoginRoute } from "./routes/login/route"
+import { UsersRoute } from "./routes/_authenticated.users/route"
 
 export const App = () => {
   return (
-    <>
-      <AppwriteProvider
-        endpoint={config.appwrite.endpoint}
-        projectId={config.appwrite.projectId}
-      >
-        <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<LoginRoute />} />
-            <Route path="/">
-              <Route index element={<IndexRoute />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </AppwriteProvider>
-    </>
-  );
-};
+    <ThemeProvider defaultTheme="system">
+      <TooltipProvider>
+        <AppwriteProvider
+          endpoint={config.appwrite.endpoint}
+          projectId={config.appwrite.projectId}
+        >
+          <BrowserRouter>
+            <Routes>
+              <Route path="/login" element={<LoginRoute />} />
+              <Route element={<AppShell />}>
+                <Route path="/" element={<DashboardRoute />} />
+                <Route path="/dashboard" element={<Navigate replace to="/" />} />
+                <Route path="/check-in" element={<CheckinRoute />} />
+                <Route path="/farm" element={<FarmRoute />} />
+                <Route path="/farm/:areaId" element={<AreaDetailRoute />} />
+                <Route path="/users" element={<UsersRoute />} />
+              </Route>
+              <Route path="*" element={<Navigate replace to="/" />} />
+            </Routes>
+          </BrowserRouter>
+        </AppwriteProvider>
+        <Toaster position="top-center" />
+      </TooltipProvider>
+    </ThemeProvider>
+  )
+}
