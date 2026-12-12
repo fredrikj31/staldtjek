@@ -75,9 +75,9 @@ export const AuthenticatedRouteLayout = () => {
           </p>
           <div className="mt-2 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">Klintgaard</p>
+              <p className="truncate text-sm font-medium">Grantoftegaard</p>
               <p className="truncate text-xs text-muted-foreground">
-                Hinnerup · Østjylland
+                Pederstrup · Sjælland
               </p>
             </div>
             <Map aria-hidden="true" className="size-4 shrink-0 text-primary" />
