@@ -1,10 +1,22 @@
 import { ThemeToggle } from "@/components/themeToggle";
-import { useAuth } from "@appwrite.io/react";
+import { useAuth, useAppwrite } from "@appwrite.io/react";
 import { Avatar, AvatarFallback } from "@shadcn-ui/components/ui/avatar";
+import { Button } from "@shadcn-ui/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@shadcn-ui/components/ui/dropdown-menu";
 import { cn } from "cn";
 import { ClipboardCheck, Home, Map, Sprout, UsersRound } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
-import { Link, Navigate, Outlet, useLocation } from "react-router";
+import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router";
+import { toast } from "sonner";
+import { AvatarMenu } from "./components/AvatarMenu";
 
 const navigation = [
   { href: "/dashboard", label: "Overblik", mobileLabel: "I dag", icon: Home },
@@ -43,8 +55,10 @@ function Brand() {
 }
 
 export const AuthenticatedRouteLayout = () => {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, signOut } = useAuth();
+  const navigate = useNavigate();
   const { pathname } = useLocation();
+
   const mainRef = useRef<HTMLElement>(null);
 
   // The scroll container is this layout's <main>, which stays mounted across
@@ -112,29 +126,9 @@ export const AuthenticatedRouteLayout = () => {
           })}
         </nav>
 
-        <div className="mt-auto rounded-2xl bg-primary p-4 text-primary-foreground">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-primary-foreground/15">
-            <ClipboardCheck aria-hidden="true" className="size-4" />
-          </span>
-          <p className="mt-3 text-sm font-semibold">Tjek et område</p>
-          <p className="mt-1 text-xs leading-relaxed text-primary-foreground/75">
-            Registrér et tjek direkte på en stald eller fold.
-          </p>
-          <Link
-            className="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-primary-foreground px-3 text-sm font-semibold text-primary transition-opacity hover:opacity-90"
-            to="/check-in"
-          >
-            Vælg område
-          </Link>
-        </div>
-
-        <div className="mt-4 flex items-center justify-between border-t pt-4">
+        <div className="mt-auto flex items-center justify-between border-t pt-4">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Avatar className="size-9">
-              <AvatarFallback className="bg-secondary text-xs font-semibold">
-                AM
-              </AvatarFallback>
-            </Avatar>
+            <AvatarMenu />
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{user?.name}</p>
               <p className="text-xs text-muted-foreground">Administrator</p>
@@ -145,8 +139,8 @@ export const AuthenticatedRouteLayout = () => {
       </aside>
 
       <div className="lg:pl-65">
-        <header className="sticky top-0 z-20 flex h-17 items-center justify-between border-b bg-background/95 px-4 backdrop-blur sm:px-6 lg:h-19 lg:px-9">
-          <div className="flex items-center gap-3 lg:hidden">
+        <header className="sticky top-0 z-20 flex h-17 items-center justify-between border-b bg-background/95 px-4 backdrop-blur sm:px-6 lg:hidden">
+          <div className="flex items-center gap-3">
             <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <Sprout aria-hidden="true" className="size-4.5" />
             </span>
@@ -157,31 +151,9 @@ export const AuthenticatedRouteLayout = () => {
               </p>
             </div>
           </div>
-          <div className="hidden lg:block">
-            <p className="text-sm font-medium">{activePage.label}</p>
-            <p className="text-xs text-muted-foreground">
-              Torsdag 26. november 2026
-            </p>
-          </div>
           <div className="flex items-center gap-2">
-            <div className="lg:hidden">
-              <ThemeToggle />
-            </div>
-            <Avatar className="size-9 lg:hidden">
-              <AvatarFallback className="bg-secondary text-xs font-semibold">
-                AM
-              </AvatarFallback>
-            </Avatar>
-            <div className="hidden items-center gap-2 lg:flex">
-              <span className="text-xs text-muted-foreground">
-                God arbejdslyst, {user?.name.split(" ")[0]}
-              </span>
-              <Avatar className="size-9">
-                <AvatarFallback className="bg-secondary text-xs font-semibold">
-                  AM
-                </AvatarFallback>
-              </Avatar>
-            </div>
+            <ThemeToggle />
+            <AvatarMenu />
           </div>
         </header>
 
