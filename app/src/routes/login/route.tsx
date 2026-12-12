@@ -160,7 +160,7 @@ export const LoginRoute = () => {
                         autoComplete="email"
                         id="login-email"
                         ref={emailInputRef}
-                        placeholder="navn@gård.dk"
+                        placeholder="navn@grantoftegaard.dk"
                         required
                         type="email"
                       />
