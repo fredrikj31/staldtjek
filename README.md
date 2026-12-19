@@ -35,6 +35,8 @@ pnpm appwrite push tables
 pnpm appwrite push buckets
 ```
 
+To deploy them to Appwrite Cloud, see [Deploying to Appwrite Cloud](#deploying-to-appwrite-cloud).
+
 `push tables` only adds and updates. With `--prune` it also deletes databases, tables and columns that are missing from the config, and recreates columns whose type changed, which deletes their data.
 
 ## Appwrite Site
@@ -46,6 +48,71 @@ pnpm appwrite push sites --site-id staldtjek
 ```
 
 The build reads `VITE_APPWRITE_ENDPOINT` and `VITE_APPWRITE_PROJECT_ID` from the site's variables (Console → **Sites** → staldtjek → **Settings** → **Environment variables**), not from `.env`. On the local instance the site is served at `http://<generated-id>.sites.localhost:1234`; the CLI's preview link omits the port and uses `https`.
+
+## Deploying to Appwrite Cloud
+
+The app runs in the `staldtjek` project on Appwrite Cloud (region `fra`), configured by `appwrite.cloud.config.json`. Every command below passes `--config-file appwrite.cloud.config.json`. Without it, the CLI uses `appwrite.config.json` and targets the local instance.
+
+### First deploy
+
+1. Sign in to Appwrite Cloud. If the CLI is signed in to the local instance, switch with `pnpm appwrite login --switch --endpoint https://cloud.appwrite.io/v1` instead.
+
+   ```sh
+   pnpm appwrite login
+   ```
+
+2. Push the project settings. This turns off every sign-in method except email/password, which a new Cloud project otherwise has on.
+
+   ```sh
+   pnpm appwrite push settings --config-file appwrite.cloud.config.json
+   ```
+
+3. Push the database and storage buckets:
+
+   ```sh
+   pnpm appwrite push tables --config-file appwrite.cloud.config.json
+   pnpm appwrite push buckets --config-file appwrite.cloud.config.json
+   ```
+
+4. Create the site without building it:
+
+   ```sh
+   pnpm appwrite push sites --site-id staldtjek --no-code --config-file appwrite.cloud.config.json
+   ```
+
+5. In the Cloud Console, open **Sites** → staldtjek → **Settings** → **Environment variables** and add:
+
+   | Variable | Value |
+   | --- | --- |
+   | `VITE_APPWRITE_ENDPOINT` | `https://fra.cloud.appwrite.io/v1` |
+   | `VITE_APPWRITE_PROJECT_ID` | `staldtjek` |
+
+   Set them in the Console, not in `appwrite-resources/sites.json`. That file is shared with the local instance, which needs other values. A build that runs before they are set produces an app that cannot reach Appwrite.
+
+6. Build and deploy the site. The CLI streams the build log and prints the preview link when the deployment is ready.
+
+   ```sh
+   pnpm appwrite push sites --site-id staldtjek --config-file appwrite.cloud.config.json
+   ```
+
+7. The app has no sign-up page. Create users in the Cloud Console under **Auth**, and give admins the `admin` label (see [Admin users](#admin-users)).
+
+### Later deploys
+
+After changing the app, deploy a new version of the site:
+
+```sh
+pnpm appwrite push sites --site-id staldtjek --config-file appwrite.cloud.config.json
+```
+
+After changing `appwrite-resources/tables.json` or `appwrite-resources/buckets.json`, push the change:
+
+```sh
+pnpm appwrite push tables --config-file appwrite.cloud.config.json
+pnpm appwrite push buckets --config-file appwrite.cloud.config.json
+```
+
+The Cloud build runs `npm install` in `app/` without the pnpm lockfile at the repository root, so it can install newer dependency versions than the ones tested locally.
 
 ## Installing on a phone (PWA)
 
