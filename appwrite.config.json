@@ -44,32 +44,10 @@
             }
         }
     },
-    "sites": [
-        {
-            "$id": "staldtjek",
-            "name": "staldtjek",
-            "enabled": true,
-            "logging": true,
-            "framework": "vite",
-            "timeout": 30,
-            "buildRuntime": "node-22",
-            "adapter": "static",
-            "installCommand": "npm install",
-            "buildCommand": "npm run build",
-            "outputDirectory": "./dist",
-            "fallbackFile": "index.html",
-            "path": "app",
-            "ignore": [
-                "node_modules",
-                "dist",
-                "build",
-                ".env"
-            ]
-        }
-    ],
     "includes": {
         "tablesDB": "./appwrite-resources/tablesDB.json",
         "tables": "./appwrite-resources/tables.json",
-        "buckets": "./appwrite-resources/buckets.json"
+        "buckets": "./appwrite-resources/buckets.json",
+        "sites": "./appwrite-resources/sites.json"
     }
 }
