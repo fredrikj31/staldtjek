@@ -39,13 +39,10 @@ const dayKeyToDate = (dayKey: string) => new Date(`${dayKey}T00:00:00Z`);
 /** "Torsdag · 26. november 2026" */
 export const formatDayLong = (dayKey: string) => {
   const parts = longDayFormatter.formatToParts(dayKeyToDate(dayKey));
-  const weekday = parts.find((part) => part.type === "weekday")?.value ?? "";
-  const rest = parts
-    .filter((part) => part.type !== "weekday")
-    .map((part) => part.value)
-    .join("")
-    .replace(/^[\s,]+/, "");
-  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} · ${rest}`;
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? "";
+  const weekday = part("weekday");
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} · ${part("day")}. ${part("month")} ${part("year")}`;
 };
 
 /** "07.42" */
