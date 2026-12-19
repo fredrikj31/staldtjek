@@ -125,6 +125,160 @@
                 }
             ],
             "indexes": []
+        },
+        {
+            "$id": "checks",
+            "$permissions": [
+                "read(\"users\")",
+                "create(\"users\")"
+            ],
+            "databaseId": "staldtjek",
+            "name": "checks",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "areaId",
+                    "type": "varchar",
+                    "required": true,
+                    "array": false,
+                    "size": 36,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "date",
+                    "type": "varchar",
+                    "required": true,
+                    "array": false,
+                    "size": 10,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "status",
+                    "type": "string",
+                    "format": "enum",
+                    "elements": [
+                        "good",
+                        "attention",
+                        "concern"
+                    ],
+                    "required": true,
+                    "array": false,
+                    "default": null
+                },
+                {
+                    "key": "notes",
+                    "type": "varchar",
+                    "required": false,
+                    "array": false,
+                    "size": 2000,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "photoIds",
+                    "type": "varchar",
+                    "required": false,
+                    "array": true,
+                    "size": 36,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "latitude",
+                    "type": "double",
+                    "required": false,
+                    "array": false,
+                    "min": null,
+                    "max": null,
+                    "default": null
+                },
+                {
+                    "key": "longitude",
+                    "type": "double",
+                    "required": false,
+                    "array": false,
+                    "min": null,
+                    "max": null,
+                    "default": null
+                },
+                {
+                    "key": "accuracyMeters",
+                    "type": "double",
+                    "required": false,
+                    "array": false,
+                    "min": null,
+                    "max": null,
+                    "default": null
+                },
+                {
+                    "key": "checkedById",
+                    "type": "varchar",
+                    "required": true,
+                    "array": false,
+                    "size": 36,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "checkedByName",
+                    "type": "varchar",
+                    "required": true,
+                    "array": false,
+                    "size": 128,
+                    "default": null,
+                    "encrypt": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "date_idx",
+                    "type": "key",
+                    "columns": [
+                        "date"
+                    ],
+                    "orders": [
+                        "asc"
+                    ]
+                },
+                {
+                    "key": "areaId_idx",
+                    "type": "key",
+                    "columns": [
+                        "areaId"
+                    ],
+                    "orders": [
+                        "asc"
+                    ]
+                }
+            ]
+        }
+    ],
+    "buckets": [
+        {
+            "$id": "checkPhotos",
+            "$permissions": [
+                "read(\"users\")",
+                "create(\"users\")"
+            ],
+            "fileSecurity": false,
+            "name": "checkPhotos",
+            "enabled": true,
+            "maximumFileSize": 8388608,
+            "allowedFileExtensions": [
+                "jpg",
+                "jpeg",
+                "png",
+                "webp",
+                "heic",
+                "heif",
+                "gif"
+            ],
+            "compression": "none",
+            "encryption": true,
+            "antivirus": true
         }
     ]
 }
