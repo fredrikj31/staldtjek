@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import type { AreaStatus } from "@/components/sampleData"
+import type { AreaStatus, CheckStatus } from "@/types/Check"
 
 export const areaStatusStyles: Record<AreaStatus, { label: string; badge: string; dot: string; border: string }> = {
   good: {
@@ -29,7 +29,7 @@ export const areaStatusStyles: Record<AreaStatus, { label: string; badge: string
   },
 }
 
-export const areaCheckInOptions: Array<{ status: Exclude<AreaStatus, "unchecked">; label: string; description: string }> = [
+export const areaCheckInOptions: Array<{ status: CheckStatus; label: string; description: string }> = [
   { status: "good", label: "Godt", description: "Området og dyrene ser fine ud" },
   { status: "attention", label: "Kræver opmærksomhed", description: "Noget bør følges op på" },
   { status: "concern", label: "Bekymring", description: "Noget kræver hurtig handling" },

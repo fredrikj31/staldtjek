@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router";
 import {
   AlertTriangle,
   Building2,
   Fence,
+  History,
   Loader2,
   MapPin,
   Pencil,
@@ -16,8 +18,11 @@ import { useCreateArea } from "@/api/areas/createArea/useCreateArea";
 import { useDeleteArea } from "@/api/areas/deleteArea/useDeleteArea";
 import { useListAreas } from "@/api/areas/listAreas/useListAreas";
 import { useUpdateArea } from "@/api/areas/updateArea/useUpdateArea";
+import { useListChecksByDate } from "@/api/checks/listChecksByDate/useListChecksByDate";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { AreaKindSchema, type Area, type AreaKind } from "@/types/Area";
+import type { Check } from "@/types/Check";
+import { formatTime, latestCheckByArea, todayKey } from "@/utils/day";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -70,9 +75,15 @@ const getInitials = (name: string) =>
     .slice(0, 2)
     .toUpperCase();
 
+const describeTodaysCheck = (check: Check | undefined) =>
+  check
+    ? `Tjekket i dag kl. ${formatTime(check.$createdAt)} af ${check.checkedByName}`
+    : "Mangler dagens tjek";
+
 export function FarmView() {
   const isAdmin = useIsAdmin();
   const { data: areas = [], isLoading, isError } = useListAreas();
+  const { data: todaysChecks } = useListChecksByDate(todayKey());
   const createArea = useCreateArea();
   const updateArea = useUpdateArea();
   const deleteArea = useDeleteArea();
@@ -95,8 +106,14 @@ export function FarmView() {
     (count, area) => count + area.animalCount,
     0,
   );
-  // Area status comes from check-ins, which aren't stored in Appwrite yet.
-  const attentionAreas = 0;
+  const latestChecks = useMemo(
+    () => latestCheckByArea(todaysChecks ?? []),
+    [todaysChecks],
+  );
+  const attentionAreas = areas.filter((area) => {
+    const status = latestChecks.get(area.$id)?.status;
+    return status === "attention" || status === "concern";
+  }).length;
   const isSaving = createArea.isPending || updateArea.isPending;
 
   function openEditor(area?: Area) {
@@ -305,9 +322,20 @@ export function FarmView() {
                     )}
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <h2 className="text-sm font-semibold">{area.name}</h2>
+                    <h2 className="text-sm font-semibold">
+                      <Link
+                        className="rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        to={`/farm/${area.$id}`}
+                      >
+                        {area.name}
+                      </Link>
+                    </h2>
                     <Badge variant="secondary">{area.kind}</Badge>
-                    <AreaStatusBadge status="unchecked" />
+                    <AreaStatusBadge
+                      status={
+                        latestChecks.get(area.$id)?.status ?? "unchecked"
+                      }
+                    />
                   </div>
                   {area.description && (
                     <p className="mt-2 text-xs text-muted-foreground">
@@ -317,8 +345,8 @@ export function FarmView() {
                   <div className="mt-4 flex flex-col gap-3 border-t pt-3">
                     <p className="text-xs text-muted-foreground">
                       <span className="font-medium text-foreground">{`${area.animalCount} dyr`}</span>{" "}
-                      tilknyttet <span aria-hidden="true">·</span> Mangler
-                      dagens tjek
+                      tilknyttet <span aria-hidden="true">·</span>{" "}
+                      {describeTodaysCheck(latestChecks.get(area.$id))}
                     </p>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Avatar className="size-6">
@@ -326,12 +354,19 @@ export function FarmView() {
                           {getInitials(area.createdByName)}
                         </AvatarFallback>
                       </Avatar>
-                      <span>
+                      <span className="flex-1">
                         Oprettet af{" "}
                         <span className="font-medium text-foreground">
                           {area.createdByName}
                         </span>
                       </span>
+                      <Link
+                        className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 font-medium text-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        to={`/farm/${area.$id}`}
+                      >
+                        <History aria-hidden="true" className="size-3.5" />
+                        Historik
+                      </Link>
                     </div>
                   </div>
                 </article>

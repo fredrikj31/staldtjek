@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router";
 import {
   Activity,
@@ -19,26 +20,62 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { AreaStatusBadge } from "@/components/areaStatusBadge";
-import { initialAreas } from "@/components/sampleData";
+import { useListAreas } from "@/api/areas/listAreas/useListAreas";
+import { useListChecksByDate } from "@/api/checks/listChecksByDate/useListChecksByDate";
+import { useListRecentChecks } from "@/api/checks/listRecentChecks/useListRecentChecks";
+import {
+  formatDayLong,
+  formatDayPhrase,
+  formatRelative,
+  formatTime,
+  latestCheckByArea,
+  toDayKey,
+  todayKey,
+} from "@/utils/day";
 import { useAuth } from "@appwrite.io/react";
+
+const getInitials = (name: string) =>
+  name
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
 export function DashboardView() {
   const { user } = useAuth();
-  const attentionAreas = initialAreas.filter(
-    (area) => area.status === "attention" || area.status === "concern",
+  const today = todayKey();
+  const { data: areas = [] } = useListAreas();
+  const todaysChecksQuery = useListChecksByDate(today);
+  const { data: recentChecks = [], isLoading: recentLoading } =
+    useListRecentChecks();
+
+  const latestChecks = useMemo(
+    () => latestCheckByArea(todaysChecksQuery.data ?? []),
+    [todaysChecksQuery.data],
+  );
+  const areaNames = useMemo(
+    () => new Map(areas.map((area) => [area.$id, area.name])),
+    [areas],
+  );
+
+  const areasToReview = areas.filter((area) => {
+    const status = latestChecks.get(area.$id)?.status;
+    return status === "attention" || status === "concern";
+  });
+  const checkedToday = areas.filter((area) =>
+    latestChecks.has(area.$id),
   ).length;
-  const totalAnimals = initialAreas.reduce(
+  const totalAnimals = areas.reduce(
     (count, area) => count + area.animalCount,
     0,
-  );
-  const areasToReview = initialAreas.filter(
-    (area) => area.status === "attention" || area.status === "concern",
   );
   const stats = [
     {
       label: "Områder på gården",
-      value: initialAreas.length,
-      note: "stalde og folde",
+      value: areas.length,
+      note: `${checkedToday} tjekket i dag`,
       icon: MapPin,
     },
     {
@@ -49,7 +86,7 @@ export function DashboardView() {
     },
     {
       label: "Kræver opmærksomhed",
-      value: attentionAreas,
+      value: areasToReview.length,
       note: "se seneste områdenoter",
       icon: AlertTriangle,
     },
@@ -59,7 +96,7 @@ export function DashboardView() {
     <div className="flex flex-col gap-7 sm:gap-8">
       <section>
         <p className="text-sm font-medium text-primary">
-          Torsdag · 26. november 2026
+          {formatDayLong(today)}
         </p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
           Godmorgen, {user?.name.split(" ")[0]}
@@ -132,7 +169,7 @@ export function DashboardView() {
                 Områder, der kræver opmærksomhed
               </CardTitle>
               <CardDescription className="mt-1">
-                Status og seneste note fra hvert område
+                Status og seneste note fra dagens tjek
               </CardDescription>
             </div>
             <CardAction>
@@ -145,34 +182,42 @@ export function DashboardView() {
             </CardAction>
           </CardHeader>
           <CardContent className="flex flex-col gap-1">
-            {areasToReview.map((area) => (
-              <div
-                className="flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted/60"
-                key={area.id}
-              >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
-                  <MapPin aria-hidden="true" className="size-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{area.name}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {area.animalNotes ||
-                      "Ingen note er registreret for dette område."}
-                  </p>
-                </div>
-                <AreaStatusBadge
-                  className="hidden sm:inline-flex"
-                  status={area.status}
-                />
-                <Link
-                  aria-label={`Gå til tjek af ${area.name}`}
-                  className="flex size-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-background hover:text-foreground"
-                  to="/check-in"
+            {areasToReview.length === 0 && (
+              <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+                Ingen områder kræver opmærksomhed i dag.
+              </p>
+            )}
+            {areasToReview.map((area) => {
+              const check = latestChecks.get(area.$id);
+              return (
+                <div
+                  className="flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted/60"
+                  key={area.$id}
                 >
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </Link>
-              </div>
-            ))}
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
+                    <MapPin aria-hidden="true" className="size-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{area.name}</p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {check?.notes ||
+                        "Ingen note er registreret for dette område."}
+                    </p>
+                  </div>
+                  <AreaStatusBadge
+                    className="hidden sm:inline-flex"
+                    status={check?.status ?? "unchecked"}
+                  />
+                  <Link
+                    aria-label={`Se historik for ${area.name}`}
+                    className="flex size-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-background hover:text-foreground"
+                    to={`/farm/${area.$id}`}
+                  >
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                  </Link>
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
 
@@ -182,43 +227,48 @@ export function DashboardView() {
             <CardDescription>Hold dig opdateret på gården</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
-            {[
-              {
-                initials: "SN",
-                name: "Sofie Nielsen",
-                action: "tjekkede Malkestalden",
-                time: "for 24 min siden",
-              },
-              {
-                initials: "LP",
-                name: "Line Pedersen",
-                action: "tilføjede en note til Nordfolden",
-                time: "for 1 time siden",
-              },
-              {
-                initials: "MS",
-                name: "Mikkel Sørensen",
-                action: "tjekkede Kalvehuset",
-                time: "i går, 17.42",
-              },
-            ].map((item) => (
-              <div className="flex items-start gap-3" key={item.name}>
-                <Avatar className="size-9">
-                  <AvatarFallback className="bg-secondary text-xs font-semibold">
-                    {item.initials}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 pt-0.5">
-                  <p className="text-sm leading-snug">
-                    <span className="font-medium">{item.name}</span>{" "}
-                    {item.action}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {item.time}
-                  </p>
+            {!recentLoading && recentChecks.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                Der er endnu ikke registreret nogen tjek.
+              </p>
+            )}
+            {recentChecks.map((check) => {
+              const backdated =
+                check.date !== toDayKey(new Date(check.$createdAt));
+              return (
+                <div className="flex items-start gap-3" key={check.$id}>
+                  <Avatar className="size-9">
+                    <AvatarFallback className="bg-secondary text-xs font-semibold">
+                      {getInitials(check.checkedByName)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 pt-0.5">
+                    <p className="text-sm leading-snug">
+                      <span className="font-medium">
+                        {check.checkedByName}
+                      </span>{" "}
+                      tjekkede{" "}
+                      <Link
+                        className="font-medium hover:underline"
+                        to={`/farm/${check.areaId}`}
+                      >
+                        {areaNames.get(check.areaId) ?? "et slettet område"}
+                      </Link>
+                      {backdated && ` ${formatDayPhrase(check.date)}`}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      <time dateTime={check.$createdAt}>
+                        {formatRelative(check.$createdAt)}
+                      </time>
+                    </p>
+                  </div>
+                  <AreaStatusBadge
+                    className="ml-auto hidden shrink-0 sm:inline-flex"
+                    status={check.status}
+                  />
                 </div>
-              </div>
-            ))}
+              );
+            })}
             <Link
               className={buttonVariants({
                 variant: "outline",
@@ -234,10 +284,13 @@ export function DashboardView() {
         </Card>
       </section>
 
-      <div className="flex items-center justify-center gap-2 pb-1 text-xs text-muted-foreground">
-        <Check aria-hidden="true" className="size-3.5 text-primary" />{" "}
-        Områdernes status opdateret for 2 minutter siden
-      </div>
+      {todaysChecksQuery.dataUpdatedAt > 0 && (
+        <div className="flex items-center justify-center gap-2 pb-1 text-xs text-muted-foreground">
+          <Check aria-hidden="true" className="size-3.5 text-primary" />{" "}
+          Områdernes status opdateret kl.{" "}
+          {formatTime(new Date(todaysChecksQuery.dataUpdatedAt).toISOString())}
+        </div>
+      )}
     </div>
   );
 }
