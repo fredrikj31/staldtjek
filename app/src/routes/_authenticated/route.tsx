@@ -1,21 +1,9 @@
 import { ThemeToggle } from "@/components/themeToggle";
-import { useAuth, useAppwrite } from "@appwrite.io/react";
-import { Avatar, AvatarFallback } from "@shadcn-ui/components/ui/avatar";
-import { Button } from "@shadcn-ui/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@shadcn-ui/components/ui/dropdown-menu";
+import { useAuth } from "@appwrite.io/react";
 import { cn } from "cn";
 import { ClipboardCheck, Home, Map, Sprout, UsersRound } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
-import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router";
-import { toast } from "sonner";
+import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { AvatarMenu } from "./components/AvatarMenu";
 
 const navigation = [
@@ -55,8 +43,7 @@ function Brand() {
 }
 
 export const AuthenticatedRouteLayout = () => {
-  const { user, isLoading, signOut } = useAuth();
-  const navigate = useNavigate();
+  const { user, isLoading } = useAuth();
   const { pathname } = useLocation();
 
   const mainRef = useRef<HTMLElement>(null);

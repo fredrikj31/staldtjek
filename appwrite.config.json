@@ -280,5 +280,28 @@
             "encryption": true,
             "antivirus": true
         }
+    ],
+    "sites": [
+        {
+            "$id": "staldtjek",
+            "name": "staldtjek",
+            "enabled": true,
+            "logging": true,
+            "framework": "vite",
+            "timeout": 30,
+            "buildRuntime": "node-22",
+            "adapter": "static",
+            "installCommand": "npm install",
+            "buildCommand": "npm run build",
+            "outputDirectory": "./dist",
+            "fallbackFile": "index.html",
+            "path": "app",
+            "ignore": [
+                "node_modules",
+                "dist",
+                "build",
+                ".env"
+            ]
+        }
     ]
 }

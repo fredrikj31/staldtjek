@@ -11,6 +11,16 @@ pnpm appwrite push tables
 pnpm appwrite push buckets
 ```
 
+## Appwrite Site
+
+The web app is deployed as the `staldtjek` Appwrite Site, defined under `sites` in `appwrite.config.json`. Appwrite uploads `app/`, runs `npm install` and `npm run build` on the `node-22` runtime, and serves `dist/` statically with `index.html` as the SPA fallback. Deploy a new version with:
+
+```sh
+pnpm appwrite push sites --site-id staldtjek
+```
+
+The build reads `VITE_APPWRITE_ENDPOINT` and `VITE_APPWRITE_PROJECT_ID` from the site's variables (Console → **Sites** → staldtjek → **Settings** → **Environment variables**), not from `.env`. On the local instance the site is served at `http://<generated-id>.sites.localhost:1234`; the CLI's preview link omits the port and uses `https`.
+
 ## Admin users
 
 Only admins can create, edit and delete areas. Every signed-in user can see them. To make a user an admin, open the Appwrite Console → **Auth** → select the user → **Labels** and add the label `admin`. The `areas` table grants write access to `label:admin`, so Appwrite enforces this server-side.
