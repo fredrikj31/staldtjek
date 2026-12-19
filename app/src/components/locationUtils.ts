@@ -4,10 +4,6 @@ export type GeoCoordinates = {
   accuracyMeters: number
 }
 
-export type AreaGpsCheckIn = GeoCoordinates & {
-  capturedAt: string
-}
-
 export function getCurrentLocation(): Promise<GeoCoordinates> {
   return new Promise((resolve, reject) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
