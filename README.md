@@ -1,9 +1,33 @@
 # staldtjek
 A full-stack application that is used by farms to keep track of their areas with animals
 
+## Appwrite configuration
+
+The project can be pushed to two Appwrite instances, each with its own root config:
+
+| Config | Target |
+| --- | --- |
+| `appwrite.config.json` | The local instance at `http://localhost:1234/v1`. The CLI uses this one by default. |
+| `appwrite.cloud.config.json` | The `staldtjek` Appwrite Cloud project at `https://fra.cloud.appwrite.io/v1`. |
+
+A root config holds only what differs per instance: the project and organization ID, the endpoint and `settings` (services and auth). Both pull in the same resource files through `includes`, so the schema and the site are defined once:
+
+| File | Contents |
+| --- | --- |
+| `appwrite-resources/tablesDB.json` | The `staldtjek` TablesDB database |
+| `appwrite-resources/tables.json` | The tables, their columns, indexes and permissions |
+| `appwrite-resources/buckets.json` | The storage buckets |
+| `appwrite-resources/sites.json` | The `staldtjek` Site |
+
+The CLI resolves a site's `path` relative to the file that defines it, so `appwrite-resources/sites.json` points at the app with `../app`.
+
+The Cloud config enables only email/password sign-in, the only method the app uses. The local config leaves every method on.
+
+The CLI refuses to push when a config's `endpoint` does not match the endpoint you are signed in to. Switch between signed-in instances with `pnpm appwrite login --switch --endpoint <endpoint>`.
+
 ## Appwrite schema
 
-The database schema (TablesDB databases, tables, columns and permissions) and the storage buckets are defined in `appwrite.config.json`. Deploy them to your Appwrite instance with:
+The database schema (TablesDB databases, tables, columns and permissions) and the storage buckets are defined in the shared resource files. Deploy them to the local instance with:
 
 ```sh
 pnpm appwrite login --endpoint http://localhost:1234/v1
@@ -11,9 +35,11 @@ pnpm appwrite push tables
 pnpm appwrite push buckets
 ```
 
+`push tables` only adds and updates. With `--prune` it also deletes databases, tables and columns that are missing from the config, and recreates columns whose type changed, which deletes their data.
+
 ## Appwrite Site
 
-The web app is deployed as the `staldtjek` Appwrite Site, defined under `sites` in `appwrite.config.json`. Appwrite uploads `app/`, runs `npm install` and `npm run build` on the `node-22` runtime, and serves `dist/` statically with `index.html` as the SPA fallback. Deploy a new version with:
+The web app is deployed as the `staldtjek` Appwrite Site, defined in `appwrite-resources/sites.json`. Appwrite uploads `app/`, runs `npm install` and `npm run build` on the `node-22` runtime, and serves `dist/` statically with `index.html` as the SPA fallback. Deploy a new version with:
 
 ```sh
 pnpm appwrite push sites --site-id staldtjek
