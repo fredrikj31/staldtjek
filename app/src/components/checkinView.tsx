@@ -47,7 +47,13 @@ export function CheckinView() {
         // Show the day the check was registered for.
         setSelectedDay(input.date)
       },
-      onError: () => toast.error("Tjekket kunne ikke gemmes. Prøv igen."),
+      // The dialog stays open, so nothing the user filled in is lost.
+      onError: () =>
+        toast.error(
+          navigator.onLine
+            ? "Tjekket kunne ikke gemmes. Prøv igen."
+            : "Ingen internetforbindelse – tjekket er ikke gemt. Prøv igen, når du har forbindelse.",
+        ),
     })
   }
 
