@@ -1,0 +1,54 @@
+{
+  "organizationId": "6821b3a60039c44d5754",
+  "projectId": "staldtjek",
+  "projectName": "staldtjek",
+  "endpoint": "https://fra.cloud.appwrite.io/v1",
+  "settings": {
+    "services": {
+      "account": true,
+      "avatars": true,
+      "databases": true,
+      "locale": true,
+      "health": true,
+      "storage": true,
+      "teams": true,
+      "users": true,
+      "sites": true,
+      "functions": true,
+      "graphql": true,
+      "messaging": true
+    },
+    "protocols": {
+      "rest": true,
+      "graphql": true,
+      "websocket": true
+    },
+    "auth": {
+      "methods": {
+        "jwt": false,
+        "phone": false,
+        "invites": false,
+        "anonymous": false,
+        "email-otp": false,
+        "magic-url": false,
+        "email-password": true
+      },
+      "security": {
+        "duration": 31536000,
+        "limit": null,
+        "sessionsLimit": 10,
+        "passwordHistory": null,
+        "passwordDictionary": false,
+        "personalDataCheck": false,
+        "sessionAlerts": false,
+        "mockNumbers": []
+      }
+    }
+  },
+  "includes": {
+    "tablesDB": "./appwrite-resources/tablesDB.json",
+    "tables": "./appwrite-resources/tables.json",
+    "buckets": "./appwrite-resources/buckets.json",
+    "sites": "./appwrite-resources/sites.json"
+  }
+}
