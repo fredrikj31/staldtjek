@@ -1,7 +1,6 @@
 services:
-  appwrite-install:
-    image: appwrite/appwrite:2.8.0
-    entrypoint: ["install"]
+  appwrite:
+    image: appwrite/appwrite:2.8.1
     ports:
       - "20080:20080"
     volumes:
