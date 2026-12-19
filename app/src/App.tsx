@@ -1,5 +1,6 @@
 import { AppwriteProvider } from "@appwrite.io/react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { PwaUpdatePrompt } from "@/components/pwaUpdatePrompt";
 import { ThemeProvider } from "@/components/themeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -40,6 +41,7 @@ export const App = () => {
           </BrowserRouter>
         </AppwriteProvider>
         <Toaster position="top-center" />
+        <PwaUpdatePrompt />
       </TooltipProvider>
     </ThemeProvider>
   );

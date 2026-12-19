@@ -13,6 +13,9 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
 
 const STORAGE_KEY = "staldtjek-theme"
 
+/** The `--background` colors from index.css, as hex for the theme-color meta. */
+const THEME_COLORS: Record<ResolvedTheme, string> = { light: "#ffffff", dark: "#0a0a0a" }
+
 function getSystemTheme(): ResolvedTheme {
   if (typeof window === "undefined") return "light"
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
@@ -53,6 +56,11 @@ export function ThemeProvider({
     const root = document.documentElement
     root.classList.toggle("dark", resolvedTheme === "dark")
     root.style.colorScheme = resolvedTheme
+    // Match the phone's status bar (and the installed app's title bar) to the
+    // chosen theme, also when it differs from the system setting.
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+      meta.content = THEME_COLORS[resolvedTheme]
+    })
   }, [resolvedTheme])
 
   function setTheme(nextTheme: Theme) {
