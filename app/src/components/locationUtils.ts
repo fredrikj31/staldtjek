@@ -6,6 +6,10 @@ export type GeoCoordinates = {
 
 export function getCurrentLocation(): Promise<GeoCoordinates> {
   return new Promise((resolve, reject) => {
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      reject(new Error("GEOLOCATION_INSECURE"))
+      return
+    }
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       reject(new Error("GEOLOCATION_UNAVAILABLE"))
       return
@@ -30,6 +34,9 @@ export function getGeolocationErrorMessage(error: unknown) {
 
   if (error instanceof Error && error.message === "GEOLOCATION_UNAVAILABLE") {
     return "Denne enhed eller browser understøtter ikke GPS-placering."
+  }
+  if (error instanceof Error && error.message === "GEOLOCATION_INSECURE") {
+    return "GPS kræver en sikker forbindelse. Åbn Staldtjek via en https://-adresse."
   }
   if (code === 1) return "Placeringstilladelse blev afvist. Tillad placering i browserens indstillinger."
   if (code === 2) return "Enhedens placering kunne ikke findes. Prøv igen udendørs eller tættere på et vindue."

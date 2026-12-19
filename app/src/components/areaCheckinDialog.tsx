@@ -1,10 +1,11 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Camera, ImagePlus, LoaderCircle, MapPin, X } from "lucide-react"
+import { Camera, ImagePlus, LoaderCircle, MapPin, RefreshCw, X } from "lucide-react"
 import { toast } from "sonner"
 import { areaCheckInOptions } from "@/components/areaStatusBadge"
-import { getCurrentLocation, getGeolocationErrorMessage } from "@/components/locationUtils"
+import { getCurrentLocation, getGeolocationErrorMessage, type GeoCoordinates } from "@/components/locationUtils"
+import { isFreshFix, useCurrentPosition } from "@/hooks/useCurrentPosition"
 import type { Area } from "@/types/Area"
 import type { Check, CheckInput, CheckStatus } from "@/types/Check"
 import { todayKey } from "@/utils/day"
@@ -44,9 +45,12 @@ export function AreaCheckInDialog({ area, latestCheck, defaultDate, isSaving, on
   const [status, setStatus] = useState<CheckStatus>(latestCheck?.status ?? "good")
   const [animalNotes, setAnimalNotes] = useState(latestCheck?.notes ?? "")
   const [photos, setPhotos] = useState<PendingPhoto[]>([])
-  const [gpsState, setGpsState] = useState<"idle" | "capturing" | "error">("idle")
-  const [gpsMessage, setGpsMessage] = useState("")
   const [processingPhotos, setProcessingPhotos] = useState(false)
+  // Set while saving has to wait for a new GPS fix.
+  const [capturingGps, setCapturingGps] = useState(false)
+  const [saveGpsError, setSaveGpsError] = useState("")
+  // Starts locating as soon as the dialog opens, so saving rarely has to wait.
+  const position = useCurrentPosition()
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
   const photosRef = useRef(photos)
@@ -115,30 +119,41 @@ export function AreaCheckInDialog({ area, latestCheck, defaultDate, isSaving, on
       toast.error("Vælg en dag, der ikke ligger i fremtiden.")
       return
     }
-    setGpsState("capturing")
-    setGpsMessage("")
-    try {
-      const coordinates = await getCurrentLocation()
-      setGpsState("idle")
-      onSave({
-        areaId: area.$id,
-        date,
-        status,
-        notes: animalNotes.trim() || null,
-        photos: photos.map((photo) => photo.file),
-        gps: {
-          latitude: coordinates.latitude,
-          longitude: coordinates.longitude,
-          accuracyMeters: coordinates.accuracyMeters,
-        },
-      })
-    } catch (error) {
-      setGpsState("error")
-      setGpsMessage(getGeolocationErrorMessage(error))
+    setSaveGpsError("")
+    let coordinates: GeoCoordinates | null = isFreshFix(position.fix) ? position.fix : null
+    if (!coordinates) {
+      setCapturingGps(true)
+      try {
+        coordinates = await getCurrentLocation()
+      } catch (error) {
+        setSaveGpsError(getGeolocationErrorMessage(error))
+        return
+      } finally {
+        setCapturingGps(false)
+      }
     }
+    onSave({
+      areaId: area.$id,
+      date,
+      status,
+      notes: animalNotes.trim() || null,
+      photos: photos.map((photo) => photo.file),
+      gps: {
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+        accuracyMeters: coordinates.accuracyMeters,
+      },
+    })
   }
 
-  const isBusy = gpsState === "capturing" || isSaving || processingPhotos
+  function retryGps() {
+    setSaveGpsError("")
+    position.retry()
+  }
+
+  const isBusy = capturingGps || isSaving || processingPhotos
+  // An error from saving is the most recent; otherwise show the live status.
+  const gpsError = saveGpsError || (position.status === "error" ? position.errorMessage : "")
 
   return (
     <Dialog onOpenChange={(open) => !open && !isSaving && onClose()} open={Boolean(area)}>
@@ -231,12 +246,33 @@ export function AreaCheckInDialog({ area, latestCheck, defaultDate, isSaving, on
             <section aria-label="GPS-position" className="flex flex-col gap-2 rounded-xl border bg-muted/20 p-3">
               <div className="flex items-start gap-2">
                 <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">GPS-position gemmes med tjekket</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Vi registrerer kun din aktuelle position, når du gemmer. Der er ingen fast GPS-markør eller radiuskrav, og der spores ikke i baggrunden.</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Din position findes, mens dialogen er åben, og gemmes kun sammen med tjekket. Der er ingen radiuskrav, og der spores ikke i baggrunden.</p>
+                  <p aria-live="polite" className="mt-2 flex items-center gap-1.5 text-xs font-medium">
+                    {gpsError ? null : position.status === "ready" ? (
+                      <>
+                        <span aria-hidden="true" className="size-2 rounded-full bg-status-good" />
+                        Position fundet · ±{Math.round(position.fix.accuracyMeters)} m
+                      </>
+                    ) : (
+                      <>
+                        <LoaderCircle aria-hidden="true" className="size-3 animate-spin text-muted-foreground" />
+                        Finder din position…
+                      </>
+                    )}
+                  </p>
                 </div>
               </div>
-              {gpsMessage && <p className="text-xs leading-relaxed text-destructive" role="alert">{gpsMessage}</p>}
+              {gpsError && (
+                <div className="flex flex-col items-start gap-2">
+                  <p className="text-xs leading-relaxed text-destructive" role="alert">{gpsError}</p>
+                  <Button onClick={retryGps} size="sm" type="button" variant="outline">
+                    <RefreshCw aria-hidden="true" data-icon="inline-start" />
+                    Prøv igen
+                  </Button>
+                </div>
+              )}
             </section>
 
             {photos.length > 0 && (
@@ -259,7 +295,7 @@ export function AreaCheckInDialog({ area, latestCheck, defaultDate, isSaving, on
               <Button className="min-h-10" disabled={isSaving} onClick={onClose} type="button" variant="outline">Annullér</Button>
               <Button className="min-h-10" disabled={isBusy} type="submit">
                 {isBusy ? <LoaderCircle aria-hidden="true" className="animate-spin" data-icon="inline-start" /> : <MapPin aria-hidden="true" data-icon="inline-start" />}
-                {gpsState === "capturing" ? "Henter position…" : isSaving ? "Gemmer tjek…" : processingPhotos ? "Klargør billeder…" : "Gem tjek"}
+                {capturingGps ? "Henter position…" : isSaving ? "Gemmer tjek…" : processingPhotos ? "Klargør billeder…" : "Gem tjek"}
               </Button>
             </DialogFooter>
           </form>
