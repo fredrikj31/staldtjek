@@ -4,7 +4,9 @@
   "description": "A full-stack application that is used by farms to keep track of their areas with animals",
   "scripts": {
     "appwrite": "pnpm exec appwrite",
-    "dev": "pnpm --filter @staldtjek/app dev"
+    "dev": "pnpm --filter @staldtjek/app dev",
+    "docker:appwrite:install": "docker compose run --rm --service-ports --entrypoint install appwrite",
+    "docker:appwrite:upgrade": "docker compose run --rm --service-ports --entrypoint upgrade appwrite"
   },
   "repository": {
     "type": "git",
