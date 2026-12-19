@@ -258,13 +258,13 @@
     ],
     "buckets": [
         {
-            "$id": "checkPhotos",
+            "$id": "checks",
             "$permissions": [
                 "read(\"users\")",
                 "create(\"users\")"
             ],
             "fileSecurity": false,
-            "name": "checkPhotos",
+            "name": "checks",
             "enabled": true,
             "maximumFileSize": 8388608,
             "allowedFileExtensions": [

@@ -19,6 +19,6 @@ Only admins can create, edit and delete areas. Every signed-in user can see them
 
 Every signed-in user can check an area from **Dagens tjek**. A check records the area's status (`good`, `attention` or `concern`), optional notes, up to 4 photos, the user's GPS position and who made it. A check counts for a specific day, which defaults to today and can be set to an earlier day.
 
-Checks are stored in the `checks` table, and photos in the `checkPhotos` bucket. The table grants `create` and `read` to users, but no `update` or `delete`, so a saved check can never be changed. Checking an area again adds a new row, and an area's status for a day is its latest check that day. The rows therefore double as the audit log: the area's history page (`/farm/:areaId`) and **Seneste aktivitet** on the dashboard show who checked what and when.
+Checks are stored in the `checks` table, and photos in the `checks` storage bucket. The table grants `create` and `read` to users, but no `update` or `delete`, so a saved check can never be changed. Checking an area again adds a new row, and an area's status for a day is its latest check that day. The rows therefore double as the audit log: the area's history page (`/farm/:areaId`) and **Seneste aktivitet** on the dashboard show who checked what and when.
 
 The checking user's id and name are written by the client, like `createdById`/`createdByName` on areas. A tamper-proof log would need a server-side Appwrite Function.

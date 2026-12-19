@@ -13,7 +13,7 @@ export const createCheck = async (
     const files = await Promise.all(
       photos.map((file) =>
         storage.createFile({
-          bucketId: BUCKET_IDS.checkPhotos,
+          bucketId: BUCKET_IDS.checks,
           fileId: ID.unique(),
           file,
         }),

@@ -7,5 +7,5 @@ export const TABLE_IDS = {
 } as const;
 
 export const BUCKET_IDS = {
-  checkPhotos: "checkPhotos",
+  checks: "checks",
 } as const;

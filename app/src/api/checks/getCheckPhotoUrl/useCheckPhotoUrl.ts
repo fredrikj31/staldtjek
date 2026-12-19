@@ -8,7 +8,7 @@ export const useCheckPhotoUrl = () => {
 
   return useCallback(
     (fileId: string) =>
-      storage.getFileView({ bucketId: BUCKET_IDS.checkPhotos, fileId }),
+      storage.getFileView({ bucketId: BUCKET_IDS.checks, fileId }),
     [storage],
   );
 };
