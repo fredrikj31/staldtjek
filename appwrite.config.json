@@ -44,31 +44,6 @@
             }
         }
     },
-    "buckets": [
-        {
-            "$id": "checks",
-            "$permissions": [
-                "read(\"users\")",
-                "create(\"users\")"
-            ],
-            "fileSecurity": false,
-            "name": "checks",
-            "enabled": true,
-            "maximumFileSize": 8388608,
-            "allowedFileExtensions": [
-                "jpg",
-                "jpeg",
-                "png",
-                "webp",
-                "heic",
-                "heif",
-                "gif"
-            ],
-            "compression": "none",
-            "encryption": true,
-            "antivirus": true
-        }
-    ],
     "sites": [
         {
             "$id": "staldtjek",
@@ -94,6 +69,7 @@
     ],
     "includes": {
         "tablesDB": "./appwrite-resources/tablesDB.json",
-        "tables": "./appwrite-resources/tables.json"
+        "tables": "./appwrite-resources/tables.json",
+        "buckets": "./appwrite-resources/buckets.json"
     }
 }
