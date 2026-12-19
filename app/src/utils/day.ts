@@ -61,7 +61,13 @@ export const formatDayShort = (dayKey: string) => {
   }).format(dayKeyToDate(dayKey));
 };
 
-/** "for 24 minutter siden", "i går, 17.42", ... */
+/** For use inside a sentence: "i dag", "i går" or "den 26. nov.". */
+export const formatDayPhrase = (dayKey: string) => {
+  const day = formatDayShort(dayKey);
+  return day.startsWith("i ") ? day : `den ${day}`;
+};
+
+/** "for 24 minutter siden", "i går kl. 17.42", ... */
 export const formatRelative = (iso: string, now = Date.now()) => {
   const date = new Date(iso);
   const minutes = Math.round((date.getTime() - now) / 60_000);
@@ -70,7 +76,7 @@ export const formatRelative = (iso: string, now = Date.now()) => {
   const hours = Math.round(minutes / 60);
   if (toDayKey(date) === toDayKey(new Date(now)))
     return relativeFormatter.format(hours, "hour");
-  return `${formatDayShort(toDayKey(date))}, ${formatTime(iso)}`;
+  return `${formatDayPhrase(toDayKey(date))} kl. ${formatTime(iso)}`;
 };
 
 /**
