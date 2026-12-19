@@ -21,6 +21,23 @@ pnpm appwrite push sites --site-id staldtjek
 
 The build reads `VITE_APPWRITE_ENDPOINT` and `VITE_APPWRITE_PROJECT_ID` from the site's variables (Console → **Sites** → staldtjek → **Settings** → **Environment variables**), not from `.env`. On the local instance the site is served at `http://<generated-id>.sites.localhost:1234`; the CLI's preview link omits the port and uses `https`.
 
+## Installing on a phone (PWA)
+
+The web app is a Progressive Web App: a web app manifest and service worker (via `vite-plugin-pwa`) let it be installed to a phone's home screen, where it opens full-screen like an app. The service worker caches the app itself, so it opens without a connection, but data and saving a check always need one.
+
+- **Android (Chrome):** open the site and choose **Installér app** in the avatar menu, or **Installér app** / **Føj til startskærm** in Chrome's menu.
+- **iPhone/iPad (Safari):** tap Share → **Føj til hjemmeskærm**. The avatar menu's **Installér app** shows these steps.
+
+Installing, the camera button, GPS and the service worker all need the site served over **HTTPS** (`localhost` is the only exception). Opening the site from a phone at `http://<LAN-IP>` will not work.
+
+When a new version is deployed, an open app shows a "Ny version af Staldtjek er klar" toast and reloads only when the user taps **Opdatér**, so a check in progress is never lost.
+
+The icons in `app/public/` are generated from `app/public/icon.svg`. After changing it, run:
+
+```sh
+pnpm --filter @staldtjek/app generate-pwa-assets
+```
+
 ## Admin users
 
 Only admins can create, edit and delete areas. Every signed-in user can see them. To make a user an admin, open the Appwrite Console → **Auth** → select the user → **Labels** and add the label `admin`. The `areas` table grants write access to `label:admin`, so Appwrite enforces this server-side.
