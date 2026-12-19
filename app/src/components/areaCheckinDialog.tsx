@@ -4,98 +4,119 @@ import { useEffect, useRef, useState } from "react"
 import { Camera, ImagePlus, LoaderCircle, MapPin, X } from "lucide-react"
 import { toast } from "sonner"
 import { areaCheckInOptions } from "@/components/areaStatusBadge"
-import { getCurrentLocation, getGeolocationErrorMessage, type AreaGpsCheckIn } from "@/components/locationUtils"
-import { type AreaPhoto, type AreaStatus, type FarmArea } from "@/components/sampleData"
+import { getCurrentLocation, getGeolocationErrorMessage } from "@/components/locationUtils"
+import type { Area } from "@/types/Area"
+import type { Check, CheckInput, CheckStatus } from "@/types/Check"
+import { todayKey } from "@/utils/day"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 
-type AreaCheckIn = Pick<FarmArea, "status" | "checkedToday" | "lastCheck" | "animalNotes" | "photos"> & {
-  gpsCheckIn: AreaGpsCheckIn
+const MAX_PHOTOS = 4
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024
+
+type PendingPhoto = {
+  id: string
+  file: File
+  previewUrl: string
 }
 
 type AreaCheckInDialogProps = {
-  area: FarmArea | null
+  area: Area | null
+  /** The area's latest check on `defaultDate`, used to pre-fill the form. */
+  latestCheck?: Check
+  /** The day the check counts for unless the user picks another one. */
+  defaultDate: string
+  isSaving: boolean
   onClose: () => void
-  onSave: (checkIn: AreaCheckIn) => void
+  onSave: (checkIn: CheckInput) => void
 }
 
-function readImage(file: File): Promise<AreaPhoto> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result !== "string") {
-        reject(new Error("Kunne ikke læse billedet"))
-        return
-      }
-      resolve({ id: crypto.randomUUID(), name: file.name, dataUrl: reader.result })
-    }
-    reader.onerror = () => reject(new Error("Kunne ikke læse billedet"))
-    reader.readAsDataURL(file)
-  })
+const revokePreviews = (photos: PendingPhoto[]) => {
+  photos.forEach((photo) => URL.revokeObjectURL(photo.previewUrl))
 }
 
-export function AreaCheckInDialog({ area, onClose, onSave }: AreaCheckInDialogProps) {
-  const [status, setStatus] = useState<Exclude<AreaStatus, "unchecked">>("good")
-  const [animalNotes, setAnimalNotes] = useState("")
-  const [photos, setPhotos] = useState<AreaPhoto[]>([])
+export function AreaCheckInDialog({ area, latestCheck, defaultDate, isSaving, onClose, onSave }: AreaCheckInDialogProps) {
+  // The parent keys this dialog on the area, so the form starts fresh (pre-filled
+  // from the day's latest check) every time it opens.
+  const [date, setDate] = useState(defaultDate)
+  const [status, setStatus] = useState<CheckStatus>(latestCheck?.status ?? "good")
+  const [animalNotes, setAnimalNotes] = useState(latestCheck?.notes ?? "")
+  const [photos, setPhotos] = useState<PendingPhoto[]>([])
   const [gpsState, setGpsState] = useState<"idle" | "capturing" | "error">("idle")
   const [gpsMessage, setGpsMessage] = useState("")
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
+  const photosRef = useRef(photos)
 
   useEffect(() => {
-    setStatus(area && area.status !== "unchecked" ? area.status : "good")
-    setAnimalNotes(area?.animalNotes ?? "")
-    setPhotos(area?.photos ?? [])
-    setGpsState("idle")
-    setGpsMessage("")
-  }, [area])
+    photosRef.current = photos
+  }, [photos])
 
-  async function addPhotos(event: React.ChangeEvent<HTMLInputElement>) {
+  // Free the photo previews when the dialog unmounts.
+  useEffect(() => () => revokePreviews(photosRef.current), [])
+
+  function addPhotos(event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
     const files = Array.from(input.files ?? [])
     input.value = ""
 
-    if (photos.length + files.length > 4) {
-      toast.error("Du kan vedhæfte op til 4 billeder pr. tjek.")
+    if (photos.length + files.length > MAX_PHOTOS) {
+      toast.error(`Du kan vedhæfte op til ${MAX_PHOTOS} billeder pr. tjek.`)
       return
     }
 
-    if (files.some((file) => !file.type.startsWith("image/") || file.size > 8 * 1024 * 1024)) {
+    if (files.some((file) => !file.type.startsWith("image/") || file.size > MAX_PHOTO_BYTES)) {
       toast.error("Vælg billedfiler på højst 8 MB stykket.")
       return
     }
 
-    try {
-      const newPhotos = await Promise.all(files.map(readImage))
-      setPhotos((current) => [...current, ...newPhotos])
-    } catch {
-      toast.error("Et eller flere billeder kunne ikke indlæses.")
-    }
+    setPhotos((current) => [
+      ...current,
+      ...files.map((file) => ({ id: crypto.randomUUID(), file, previewUrl: URL.createObjectURL(file) })),
+    ])
+  }
+
+  function removePhoto(photo: PendingPhoto) {
+    URL.revokeObjectURL(photo.previewUrl)
+    setPhotos((current) => current.filter((item) => item.id !== photo.id))
   }
 
   async function saveCheckIn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!area) return
+    if (!date || date > todayKey()) {
+      toast.error("Vælg en dag, der ikke ligger i fremtiden.")
+      return
+    }
     setGpsState("capturing")
     setGpsMessage("")
     try {
       const coordinates = await getCurrentLocation()
-      const gpsCheckIn: AreaGpsCheckIn = {
-        ...coordinates,
-        capturedAt: new Date().toISOString(),
-      }
-      const time = new Intl.DateTimeFormat("da-DK", { hour: "2-digit", minute: "2-digit" }).format(new Date())
-      onSave({ status, checkedToday: true, lastCheck: `I dag, ${time}`, animalNotes: animalNotes.trim(), photos, gpsCheckIn })
+      setGpsState("idle")
+      onSave({
+        areaId: area.$id,
+        date,
+        status,
+        notes: animalNotes.trim() || null,
+        photos: photos.map((photo) => photo.file),
+        gps: {
+          latitude: coordinates.latitude,
+          longitude: coordinates.longitude,
+          accuracyMeters: coordinates.accuracyMeters,
+        },
+      })
     } catch (error) {
       setGpsState("error")
       setGpsMessage(getGeolocationErrorMessage(error))
     }
   }
 
+  const isBusy = gpsState === "capturing" || isSaving
+
   return (
-    <Dialog onOpenChange={(open) => !open && onClose()} open={Boolean(area)}>
+    <Dialog onOpenChange={(open) => !open && !isSaving && onClose()} open={Boolean(area)}>
       {area && (
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
           <form className="flex flex-col gap-5" onSubmit={saveCheckIn}>
@@ -103,6 +124,19 @@ export function AreaCheckInDialog({ area, onClose, onSave }: AreaCheckInDialogPr
               <DialogTitle>Tjek {area.name}</DialogTitle>
               <DialogDescription>Vurdér området samlet, og tilføj eventuelt noter om dyrene eller billeder.</DialogDescription>
             </DialogHeader>
+
+            <Field>
+              <FieldLabel htmlFor="area-check-date">Dag for tjekket</FieldLabel>
+              <Input
+                className="h-10 sm:w-52"
+                id="area-check-date"
+                max={todayKey()}
+                onChange={(event) => setDate(event.target.value)}
+                required
+                type="date"
+                value={date}
+              />
+            </Field>
 
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-1 text-sm font-medium">Hvordan ser området ud?</legend>
@@ -136,6 +170,7 @@ export function AreaCheckInDialog({ area, onClose, onSave }: AreaCheckInDialogPr
                 <textarea
                   className="min-h-24 w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none transition-shadow placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
                   id="area-animal-notes"
+                  maxLength={2000}
                   onChange={(event) => setAnimalNotes(event.target.value)}
                   placeholder="Fx hvordan flokken har det, eller hvad der skal følges op på"
                   value={animalNotes}
@@ -144,18 +179,18 @@ export function AreaCheckInDialog({ area, onClose, onSave }: AreaCheckInDialogPr
               <Field>
                 <FieldLabel>Billeder (valgfrit)</FieldLabel>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <Button aria-describedby="area-image-help" className="min-h-12 justify-start rounded-xl" disabled={photos.length >= 4} onClick={() => cameraInputRef.current?.click()} type="button" variant="outline">
+                  <Button aria-describedby="area-image-help" className="min-h-12 justify-start rounded-xl" disabled={photos.length >= MAX_PHOTOS} onClick={() => cameraInputRef.current?.click()} type="button" variant="outline">
                     <Camera aria-hidden="true" data-icon="inline-start" />
                     Tag et billede
                   </Button>
-                  <Button aria-describedby="area-image-help" className="min-h-12 justify-start rounded-xl" disabled={photos.length >= 4} onClick={() => galleryInputRef.current?.click()} type="button" variant="outline">
+                  <Button aria-describedby="area-image-help" className="min-h-12 justify-start rounded-xl" disabled={photos.length >= MAX_PHOTOS} onClick={() => galleryInputRef.current?.click()} type="button" variant="outline">
                     <ImagePlus aria-hidden="true" data-icon="inline-start" />
                     Vælg fra galleri
                   </Button>
                 </div>
                 <input accept="image/*" hidden onChange={addPhotos} ref={cameraInputRef} type="file" capture="environment" />
                 <input accept="image/*" hidden multiple onChange={addPhotos} ref={galleryInputRef} type="file" />
-                <p className="text-xs text-muted-foreground" id="area-image-help">Brug kameraet eller vælg eksisterende billeder. {photos.length} af 4 billeder tilføjet · maks. 8 MB pr. billede.</p>
+                <p className="text-xs text-muted-foreground" id="area-image-help">Brug kameraet eller vælg eksisterende billeder. {photos.length} af {MAX_PHOTOS} billeder tilføjet · maks. 8 MB pr. billede.</p>
               </Field>
             </FieldGroup>
 
@@ -174,10 +209,10 @@ export function AreaCheckInDialog({ area, onClose, onSave }: AreaCheckInDialogPr
               <div aria-label="Vedhæftede billeder" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {photos.map((photo) => (
                   <figure className="flex min-w-0 flex-col gap-1.5" key={photo.id}>
-                    <img alt={photo.name} className="aspect-square w-full rounded-xl border object-cover" src={photo.dataUrl} />
+                    <img alt={photo.file.name} className="aspect-square w-full rounded-xl border object-cover" src={photo.previewUrl} />
                     <div className="flex min-w-0 items-center justify-between gap-1">
-                      <figcaption className="truncate text-[11px] text-muted-foreground">{photo.name}</figcaption>
-                      <Button aria-label={`Fjern ${photo.name}`} className="size-7 shrink-0" onClick={() => setPhotos((current) => current.filter((item) => item.id !== photo.id))} size="icon-sm" type="button" variant="ghost">
+                      <figcaption className="truncate text-[11px] text-muted-foreground">{photo.file.name}</figcaption>
+                      <Button aria-label={`Fjern ${photo.file.name}`} className="size-7 shrink-0" onClick={() => removePhoto(photo)} size="icon-sm" type="button" variant="ghost">
                         <X aria-hidden="true" />
                       </Button>
                     </div>
@@ -187,10 +222,10 @@ export function AreaCheckInDialog({ area, onClose, onSave }: AreaCheckInDialogPr
             )}
 
             <DialogFooter className="flex-col-reverse sm:flex-row">
-              <Button className="min-h-10" onClick={onClose} type="button" variant="outline">Annullér</Button>
-              <Button className="min-h-10" disabled={gpsState === "capturing"} type="submit">
-                {gpsState === "capturing" ? <LoaderCircle aria-hidden="true" className="animate-spin" data-icon="inline-start" /> : <MapPin aria-hidden="true" data-icon="inline-start" />}
-                {gpsState === "capturing" ? "Henter position…" : "Gem tjek"}
+              <Button className="min-h-10" disabled={isSaving} onClick={onClose} type="button" variant="outline">Annullér</Button>
+              <Button className="min-h-10" disabled={isBusy} type="submit">
+                {isBusy ? <LoaderCircle aria-hidden="true" className="animate-spin" data-icon="inline-start" /> : <MapPin aria-hidden="true" data-icon="inline-start" />}
+                {gpsState === "capturing" ? "Henter position…" : isSaving ? "Gemmer tjek…" : "Gem tjek"}
               </Button>
             </DialogFooter>
           </form>
