@@ -1,7 +1,7 @@
 import { ThemeToggle } from "@/components/themeToggle";
 import { useAuth } from "@appwrite.io/react";
 import { cn } from "cn";
-import { ClipboardCheck, Home, Map, Sprout, UsersRound } from "lucide-react";
+import { ClipboardCheck, Home, Map, Sprout } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { AvatarMenu } from "./components/AvatarMenu";
@@ -15,12 +15,6 @@ const navigation = [
     icon: ClipboardCheck,
   },
   { href: "/farm", label: "Områder", mobileLabel: "Gård", icon: Map },
-  {
-    href: "/users",
-    label: "Brugere",
-    mobileLabel: "Brugere",
-    icon: UsersRound,
-  },
 ];
 
 function Brand() {
@@ -153,7 +147,7 @@ export const AuthenticatedRouteLayout = () => {
         aria-label="Mobilnavigation"
         className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] backdrop-blur lg:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+        <div className="mx-auto grid max-w-md grid-cols-3 gap-1">
           {navigation.map(({ href, mobileLabel, icon: Icon }) => {
             const isActive = pathname.startsWith(href);
             return (

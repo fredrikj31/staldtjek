@@ -7,10 +7,8 @@ import {
   Check,
   ClipboardCheck,
   MapPin,
-  UsersRound,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardAction,
@@ -267,17 +265,6 @@ export function DashboardView() {
                 </div>
               );
             })}
-            <Link
-              className={buttonVariants({
-                variant: "outline",
-                className: "mt-1 min-h-10 w-full",
-              })}
-              to="/users"
-            >
-              <UsersRound aria-hidden="true" data-icon="inline-start" /> Se
-              gårdens team{" "}
-              <ArrowRight aria-hidden="true" data-icon="inline-end" />
-            </Link>
           </CardContent>
         </Card>
       </section>
