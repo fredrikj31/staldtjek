@@ -244,9 +244,7 @@ export function DashboardView() {
                   </Avatar>
                   <div className="min-w-0 pt-0.5">
                     <p className="text-sm leading-snug">
-                      <span className="font-medium">
-                        {check.checkedByName}
-                      </span>{" "}
+                      <span className="font-medium">{check.checkedByName}</span>{" "}
                       tjekkede{" "}
                       <Link
                         className="font-medium hover:underline"

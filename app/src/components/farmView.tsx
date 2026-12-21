@@ -332,9 +332,7 @@ export function FarmView() {
                     </h2>
                     <Badge variant="secondary">{area.kind}</Badge>
                     <AreaStatusBadge
-                      status={
-                        latestChecks.get(area.$id)?.status ?? "unchecked"
-                      }
+                      status={latestChecks.get(area.$id)?.status ?? "unchecked"}
                     />
                   </div>
                   {area.description && (
