@@ -148,7 +148,9 @@ export function UsersView() {
     <div className="flex flex-col gap-6 sm:gap-7">
       <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-primary">Klintgaard · Team</p>
+          <p className="text-sm font-medium text-primary">
+            Grantoftegaard · Team
+          </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
             Brugere
           </h1>
@@ -350,7 +352,7 @@ export function UsersView() {
         <DialogContent>
           <form className="flex flex-col gap-5" onSubmit={inviteUser}>
             <DialogHeader>
-              <DialogTitle>Invitér til Klintgaard</DialogTitle>
+              <DialogTitle>Invitér til Grantoftegaard</DialogTitle>
               <DialogDescription>
                 Tilføj en kollega til teamlisten og vælg en rolle.
               </DialogDescription>
@@ -373,7 +375,7 @@ export function UsersView() {
                   autoComplete="email"
                   id="invite-email"
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="emma@klintgaard.dk"
+                  placeholder="emma@grantoftegaard.dk"
                   required
                   type="email"
                   value={email}

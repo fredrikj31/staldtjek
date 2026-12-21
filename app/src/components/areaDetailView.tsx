@@ -83,7 +83,7 @@ export function AreaDetailView({ area, checks }: AreaDetailViewProps) {
           </Link>
           <p className="flex items-center gap-1.5 text-sm font-medium text-primary">
             <MapPin aria-hidden="true" className="size-4" />
-            Klintgaard · Hinnerup
+            Grantoftegaard · Pederstrup
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
