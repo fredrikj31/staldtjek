@@ -102,7 +102,7 @@ export function DashboardView() {
           Godmorgen, {user?.name.split(" ")[0]}
         </h1>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Få overblik over Grantoftgaards stalde og folde. Noter og status
+          Få overblik over Grantoftegaards stalde og folde. Noter og status
           følger området — ikke det enkelte dyr.
         </p>
       </section>
