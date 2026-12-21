@@ -1,7 +1,7 @@
 import { AuthPageLayout } from "@/components/authPageLayout";
 import { useAuth } from "@appwrite.io/react";
 import { Badge } from "@shadcn-ui/components/ui/badge";
-import { Button } from "@shadcn-ui/components/ui/button";
+import { Button, buttonVariants } from "@shadcn-ui/components/ui/button";
 import {
   Card,
   CardContent,
@@ -13,7 +13,7 @@ import { Field, FieldGroup, FieldLabel } from "@shadcn-ui/components/ui/field";
 import { Input } from "@shadcn-ui/components/ui/input";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 
 export const LoginRoute = () => {
@@ -82,18 +82,15 @@ export const LoginRoute = () => {
               <Field>
                 <div className="flex items-center justify-between gap-2">
                   <FieldLabel htmlFor="login-password">Adgangskode</FieldLabel>
-                  <Button
-                    className="h-auto px-0 text-xs"
-                    onClick={() =>
-                      toast.info(
-                        "Gendannelse af adgangskode er ikke aktiveret i prototypen.",
-                      )
-                    }
-                    type="button"
-                    variant="link"
+                  <Link
+                    className={buttonVariants({
+                      className: "h-auto px-0 text-xs",
+                      variant: "link",
+                    })}
+                    to="/forgot-password"
                   >
                     Glemt adgangskode?
-                  </Button>
+                  </Link>
                 </div>
                 <div className="relative">
                   <Input
