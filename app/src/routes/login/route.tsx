@@ -12,16 +12,33 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@shadcn-ui/components/ui/field";
 import { Input } from "@shadcn-ui/components/ui/input";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
-import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
+
+/** Router state the reset password page sets when it sends the user here. */
+export type LoginLocationState = { passwordReset?: boolean } | null;
 
 export const LoginRoute = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { signIn } = useAuth();
   const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState<boolean>(false);
+
+  const passwordReset = (location.state as LoginLocationState)?.passwordReset;
+
+  useEffect(() => {
+    if (!passwordReset) return;
+    // The id keeps StrictMode's second effect run from showing a second toast.
+    toast.success(
+      "Din adgangskode er opdateret. Log ind med din nye adgangskode.",
+      { id: "password-reset" },
+    );
+    // Clear the state so a reload doesn't show the toast again.
+    navigate(location.pathname, { replace: true, state: null });
+  }, [passwordReset, navigate, location.pathname]);
 
   const submitLogin = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

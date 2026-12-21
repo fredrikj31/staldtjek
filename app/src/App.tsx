@@ -12,6 +12,7 @@ import { AreaDetailRoute } from "./routes/_authenticated.farm.$areaId/route";
 import { FarmRoute } from "./routes/_authenticated.farm/route";
 import { ForgotPasswordRoute } from "./routes/forgot-password/route";
 import { LoginRoute } from "./routes/login/route";
+import { ResetPasswordRoute } from "./routes/reset-password/route";
 import { UsersRoute } from "./routes/_authenticated.users/route";
 import { AuthenticatedRouteLayout } from "./routes/_authenticated/route";
 
@@ -29,6 +30,10 @@ export const App = () => {
               <Route
                 path="/forgot-password"
                 element={<ForgotPasswordRoute />}
+              />
+              <Route
+                path="/reset-password"
+                element={<ResetPasswordRoute />}
               />
               <Route element={<AuthenticatedRouteLayout />}>
                 <Route path="/" element={<DashboardRoute />} />
