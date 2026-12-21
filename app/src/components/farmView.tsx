@@ -173,7 +173,7 @@ export function FarmView() {
       <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-medium text-primary">
-            Klintgaard · Hinnerup
+            Grantoftegaard · Pederstrup
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
             Gårdens områder
@@ -332,9 +332,7 @@ export function FarmView() {
                     </h2>
                     <Badge variant="secondary">{area.kind}</Badge>
                     <AreaStatusBadge
-                      status={
-                        latestChecks.get(area.$id)?.status ?? "unchecked"
-                      }
+                      status={latestChecks.get(area.$id)?.status ?? "unchecked"}
                     />
                   </div>
                   {area.description && (

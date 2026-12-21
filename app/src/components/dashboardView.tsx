@@ -102,8 +102,8 @@ export function DashboardView() {
           Godmorgen, {user?.name.split(" ")[0]}
         </h1>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Få overblik over Klintgaards stalde og folde. Noter og status følger
-          området — ikke det enkelte dyr.
+          Få overblik over Grantoftegaards stalde og folde. Noter og status
+          følger området — ikke det enkelte dyr.
         </p>
       </section>
 
@@ -244,9 +244,7 @@ export function DashboardView() {
                   </Avatar>
                   <div className="min-w-0 pt-0.5">
                     <p className="text-sm leading-snug">
-                      <span className="font-medium">
-                        {check.checkedByName}
-                      </span>{" "}
+                      <span className="font-medium">{check.checkedByName}</span>{" "}
                       tjekkede{" "}
                       <Link
                         className="font-medium hover:underline"

@@ -10,7 +10,9 @@ import { CheckinRoute } from "./routes/_authenticated.check-in/route";
 import { DashboardRoute } from "./routes/_authenticated.index/route";
 import { AreaDetailRoute } from "./routes/_authenticated.farm.$areaId/route";
 import { FarmRoute } from "./routes/_authenticated.farm/route";
+import { ForgotPasswordRoute } from "./routes/forgot-password/route";
 import { LoginRoute } from "./routes/login/route";
+import { ResetPasswordRoute } from "./routes/reset-password/route";
 import { UsersRoute } from "./routes/_authenticated.users/route";
 import { AuthenticatedRouteLayout } from "./routes/_authenticated/route";
 
@@ -25,6 +27,14 @@ export const App = () => {
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<LoginRoute />} />
+              <Route
+                path="/forgot-password"
+                element={<ForgotPasswordRoute />}
+              />
+              <Route
+                path="/reset-password"
+                element={<ResetPasswordRoute />}
+              />
               <Route element={<AuthenticatedRouteLayout />}>
                 <Route path="/" element={<DashboardRoute />} />
                 <Route
